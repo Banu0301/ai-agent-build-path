@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Build Path</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Build an agent the workflow way</h1>
+  <p class="lede">An agent is a workflow around an LLM, not a prompt. Eight posts merged into one build path, then the Staff Engineer layer for production.</p>
+
+  <section>
+    <h2>The path, in order</h2>
+    <ol class="steps">
+      <li><h3>Frame the problem</h3>
+        <ul><li>One narrow task with a <b>success metric</b></li><li>Define inputs, outputs and schemas</li><li>Write the system prompt last, not first</li></ul></li>
+      <li><h3>Pick a workflow pattern</h3>
+        <ul><li>Start simple and climb only when needed (see the ladder below)</li></ul></li>
+      <li><h3>Build the core</h3>
+        <ul><li><b>LLM:</b> start with a hosted API</li><li><b>Logic:</b> ReAct, or plan → execute → review</li><li><b>Tools:</b> APIs, DB, search, each with a strict JSON schema</li><li><b>Memory:</b> chat history short-term, vector store long-term. Retrieve scoped context; never dump whole files</li></ul></li>
+      <li><h3>Make it safe</h3>
+        <ul><li>Scopes, allowlists, fallbacks, human escalation</li><li>Controlled autonomy beats random retries</li></ul></li>
+      <li><h3>Test and monitor</h3>
+        <ul><li>Eval harness: test cases, latency, cost, failure rate</li><li>Tracing with Langfuse or LangSmith</li><li>Prompt versioning and model fallbacks</li></ul></li>
+      <li><h3>Ship</h3>
+        <ul><li>FastAPI + Docker, then cloud</li><li>Feedback loop to improve prompts, tools and memory</li></ul></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>The pattern ladder</h2>
+    <p class="hint">Start at the top. Tap a rung to see when to step onto it.</p>
+    <ul class="ladder" id="ladder"></ul>
+    <div class="card detail" id="detail" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Common mistakes</h2>
+    <div class="two">
+      <div class="card warn"><h3>Skipping ahead</h3><ul><li>Jumping to LangGraph or CrewAI before the pattern is clear</li><li>Going autonomous on day one</li></ul></div>
+      <div class="card warn"><h3>Skipping proof</h3><ul><li>No success metric, so no way to tell if it works</li><li>Prompt tweaks with no eval set behind them</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Project layout</h2>
+    <div class="card scroll"><pre>agent-project/
+├── config/      YAML settings
+├── src/
+│   ├── llm/     model clients
+│   ├── tools/   one file per tool + schema
+│   └── utils/   rate limiter, cache, logger
+├── data/        sample and reference data
+├── examples/    runnable use cases
+├── notebooks/   experiments
+├── tests/       eval cases
+└── Dockerfile</pre></div>
+  </section>
+
+  <p class="key">Learn the pattern first. Pick the framework second.</p>
+
+  <div class="part">
+    <h2>Staff Engineer layer</h2>
+    <p class="lede">Making an agent work is the start. Staff level means designing it to fail safely, be measured and keep improving.</p>
+  </div>
+
+  <section>
+    <h2>1. The agent harness</h2>
+    <p class="hint">LLM = brain. Harness = operating environment. Tools = hands. A strong model in a weak harness is still a weak system.</p>
+    <div class="grid">
+      <div class="mini"><b>Agent loop</b><span>Controls reasoning and execution cycles</span></div>
+      <div class="mini"><b>Tools</b><span>Database, APIs, search, external services</span></div>
+      <div class="mini"><b>Permissions</b><span>What the agent may access</span></div>
+      <div class="mini"><b>State</b><span>Execution and workflow progress</span></div>
+      <div class="mini"><b>Memory</b><span>Relevant historical context</span></div>
+      <div class="mini"><b>Sandbox</b><span>Contains dangerous execution</span></div>
+      <div class="mini"><b>Guardrails</b><span>Validate inputs, outputs, actions</span></div>
+      <div class="mini"><b>Observability</b><span>Records execution, errors, cost</span></div>
+      <div class="mini"><b>Evaluations</b><span>Measure whether it did the job right</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Three production patterns</h2>
+    <div class="grid">
+      <div class="card"><h3>Customer-facing</h3><ul><li>Example: AI assistant inside an ERP</li><li>Respect account permissions</li><li>Optimize accuracy, latency, cost</li></ul></div>
+      <div class="card"><h3>Internal enterprise</h3><ul><li>Example: vendor management, approvals</li><li>Connects internal systems</li><li>Optimize security and workflow reliability</li></ul></div>
+      <div class="card"><h3>Developer platform</h3><ul><li>Example: AI SRE for incident triage</li><li>Reusable agent infrastructure</li><li>Optimize MTTR, governance, scale</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Hard rules</h2>
+    <div class="card rule"><ul>
+      <li><strong>Never let the LLM enforce authorization.</strong> Do it in the backend.</li>
+      <li>Prevent cross-tenant data leaks: retrieve only account-specific data.</li>
+      <li>Validate tool arguments before execution.</li>
+      <li>Add loop limits and stopping criteria.</li>
+      <li>Human approval for sensitive actions, plus an audit log.</li>
+      <li>Start with one high-volume workflow, not ten agents.</li>
+    </ul></div>
+  </section>
+
+  <section>
+    <h2>4. Evaluating agents</h2>
+    <p class="hint">Judge the outcome and constraints, not one exact tool sequence. Several paths can be correct.</p>
+    <div class="seg" id="lvl" role="group" aria-label="Evaluation level"></div>
+    <div class="card" id="lvlDetail" aria-live="polite"></div>
+    <h3 style="margin:20px 0 8px;font:600 1rem 'Bricolage Grotesque',sans-serif">Evaluator types, in the order to adopt them</h3>
+    <ul class="chain"><li>Code check</li><li>Binary pass/fail</li><li>LLM judge</li><li>Harness-as-judge</li></ul>
+    <p class="hint">Start with deterministic code checks and binary evaluators. Add LLM judges only after you have a human-labelled eval set.</p>
+  </section>
+
+  <section>
+    <h2>5. The feedback loop</h2>
+    <ul class="chain"><li>Capture traces</li><li>Analyze failures</li><li>Name the category</li><li>Human annotation</li><li>Build evaluator</li><li>Update golden set</li><li>Regression evals</li><li>Quality gate</li><li>Staged rollout</li><li>Online evals</li></ul>
+    <p class="hint">Don’t randomly tweak prompts. Classify the failure first.</p>
+    <div class="card scroll"><table class="tbl">
+      <tr><th>Failure</th><th>Fix</th></tr>
+      <tr><td>Wrong document retrieved</td><td>Improve retrieval and reranking</td></tr>
+      <tr><td>Wrong tool selected</td><td>Better tool descriptions and routing</td></tr>
+      <tr><td>Unauthorized data returned</td><td>Fix backend authorization</td></tr>
+      <tr><td>Repeated tool calls</td><td>Loop limits, stopping criteria</td></tr>
+      <tr><td>High token use</td><td>Trim context, route models</td></tr>
+      <tr><td>Incorrect final answer</td><td>Improve grounding and validation</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>6. Metrics that separate demo from system</h2>
+    <div class="grid">
+      <div class="mini"><b>Task success rate</b><span>Tasks completed correctly</span></div>
+      <div class="mini"><b>Tool success rate</b><span>Tool calls that worked</span></div>
+      <div class="mini"><b>Retrieval precision</b><span>Relevance of retrieved info</span></div>
+      <div class="mini"><b>Groundedness</b><span>Answer backed by evidence</span></div>
+      <div class="mini"><b>P95 latency</b><span>Response time for 95% of requests</span></div>
+      <div class="mini"><b>Cost per task</b><span>Inference plus execution cost</span></div>
+      <div class="mini"><b>Failure rate</b><span>Failed executions</span></div>
+      <div class="mini"><b>MTTR</b><span>Time to recover from incidents</span></div>
+    </div>
+    <p class="hint" style="margin-top:10px">Illustrative gate, not from the article: 95% task success, 99% tool success, 3s P95, ₹1 per task. Real targets depend on workload and risk.</p>
+  </section>
+
+  <section>
+    <h2>7. Stack by layer</h2>
+    <div class="card scroll"><table class="tbl">
+      <tr><th>Layer</th><th>Technologies</th></tr>
+      <tr><td>Backend</td><td>Python, FastAPI</td></tr>
+      <tr><td>Orchestration</td><td>LangGraph, Mastra</td></tr>
+      <tr><td>LLM</td><td>OpenAI, Gemini, open-source</td></tr>
+      <tr><td>Retrieval</td><td>PostgreSQL + pgvector, Qdrant</td></tr>
+      <tr><td>Cache and state</td><td>Redis</td></tr>
+      <tr><td>Workflow</td><td>Temporal, LangGraph</td></tr>
+      <tr><td>Observability</td><td>OpenTelemetry, Arize Phoenix, Langfuse</td></tr>
+      <tr><td>Evaluation</td><td>pytest, custom evaluators, LLM judges</td></tr>
+      <tr><td>Deployment</td><td>Docker, Kubernetes, AWS</td></tr>
+      <tr><td>Security</td><td>OAuth2, RBAC, secrets management</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:10px">Don’t learn all at once. Architecture first, tools second.</p>
+  </section>
+
+  <section>
+    <h2>8. Capstone and 4-week roadmap</h2>
+    <p class="hint">Skip another basic RAG chatbot. Build an <strong>Enterprise AI Operations Agent</strong>: start with the internal enterprise pattern, then move to the platform pattern.</p>
+    <div class="card" style="margin-bottom:16px"><ul>
+      <li>Natural-language queries on business data, plus RAG over policies</li>
+      <li>Database and API tools, multi-step workflows</li>
+      <li>RBAC, human approval before sensitive actions</li>
+      <li>Redis state and caching, OpenTelemetry tracing</li>
+      <li>Automated evals, monitoring, cost tracking</li>
+    </ul></div>
+    <ol class="steps">
+      <li><h3>Week 1: working agent</h3><ul><li>Agent loop, tools, state, orchestration</li></ul></li>
+      <li><h3>Week 2: secure enterprise agent</h3><ul><li>Context engineering, RAG, RBAC, concurrency</li></ul></li>
+      <li><h3>Week 3: evaluation framework</h3><ul><li>Tracing, evaluators, golden datasets</li></ul></li>
+      <li><h3>Week 4: production deployment</h3><ul><li>Docker, AWS, load testing, monitoring</li></ul></li>
+    </ol>
+  </section>
+
+  <p class="key">A Staff Engineer builds systems where agents fail safely, get evaluated objectively, scale predictably and keep improving.</p>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
